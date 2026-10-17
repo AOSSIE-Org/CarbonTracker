@@ -20,6 +20,10 @@ class MatchmakingService {
         case "not_possible":
         case "failed":
         case "permission_denied":
+        case "granted":
+        case "partial":
+        case "denied":
+        case "unavailable":
           return "proceed";
 
         default:
