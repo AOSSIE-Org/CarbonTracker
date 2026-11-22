@@ -64,7 +64,7 @@ Automatic cleanup of older trip history
 
 ### Frontend
 
-- Flutter / Dart
+- Flutter (3.44.0) / Dart
 - SQLite (sqflite)
 - Riverpod
 - Health Connect / HealthKit
@@ -158,7 +158,7 @@ flowchart TD
 
 Before setting up CarbonTracker, make sure you have the following installed:
 
-- Flutter
+- Flutter 3.44.0 (strictly required by `pubspec.yaml` and CI)
 - Dart (included with Flutter)
 - Android Studio or another Flutter-supported development environment
 - An Android/iOS emulator or a physical device
@@ -171,6 +171,25 @@ flutter doctor
 
 Resolve any issues reported by `flutter doctor` before proceeding.
 
+> [!TIP]
+> CarbonTracker strictly pins **Flutter 3.44.0**. If you have a different Flutter version installed globally, we recommend using [FVM (Flutter Version Management)](https://fvm.app/) so you don't need to change your system Flutter version. See [Flutter Version Management (FVM)](#flutter-version-management-fvm--recommended) and [IDE Configuration](#ide-configuration) below.
+
+### Flutter Version Management (FVM) — Recommended
+
+Because CarbonTracker strictly pins Flutter 3.44.0, we strongly recommend using [FVM (Flutter Version Management)](https://fvm.app/) to avoid conflicts with your system's global Flutter version.
+
+1. **Install FVM** (if not already installed):
+   ```bash
+   dart pub global activate fvm
+   ```
+   > **Note:** Ensure your Dart SDK cache `bin` directory (e.g., `C:\Users\<User>\AppData\Local\Pub\Cache\bin` on Windows or `~/.pub-cache/bin` on macOS/Linux) is added to your system's `PATH` environment variable so the `fvm` command is globally accessible.
+
+2. **Useful FVM Commands:**
+   - `fvm install 3.44.0` — download and install Flutter 3.44.0.
+   - `fvm use 3.44.0` — pin Flutter 3.44.0 to this project.
+   - `fvm list` — view all installed Flutter versions on your system.
+   - `fvm flutter <command>` — run any Flutter command with the pinned version.
+
 ### Installation
 
 #### 1. Clone the Repository
@@ -180,57 +199,120 @@ git clone https://github.com/AOSSIE-Org/CarbonTracker.git
 cd CarbonTracker
 ```
 
-#### 2. Install Dependencies
+#### 2. Pin Flutter Version & Install Dependencies
 
 ```bash
+# With FVM (recommended)
+fvm install 3.44.0
+fvm use 3.44.0
+fvm flutter pub get
+
+# Or with global Flutter 3.44.0
 flutter pub get
 ```
 
-#### 3. Run the App
+#### 3. Configure Android (`key.properties`)
+
+Gradle requires `android/key.properties` during project configuration, even when building or debugging locally. If missing, Gradle will fail with a `NullPointerException`.
+
+For **local debug builds**, create `android/key.properties` with dummy placeholder values:
+
+```properties
+keyAlias=dummyKey
+keyPassword=dummyPassword
+storeFile=dummyStore
+storePassword=dummyPassword
+```
+
+For **release builds** (`flutter build apk --release` / `flutter build appbundle --release`), `dummyStore` will not work — you must point `storeFile` to a valid `.jks` or `.keystore` file and provide the matching `keyAlias`, `keyPassword`, and `storePassword`.
+
+> **Security Warning:** `key.properties` and keystore files contain sensitive signing data and should **never** be committed to Git (they are already included in `.gitignore`).
+
+#### 4. Run the App
 
 First, check that Flutter can detect your available devices:
 
 ```bash
+# With FVM
+fvm flutter devices
+
+# Or with global Flutter
 flutter devices
 ```
 
 Then run the application with:
 
 ```bash
+# With FVM
+fvm flutter run
+
+# Or with global Flutter
 flutter run
 ```
 
-You can run the project directly from Android Studio or another IDE with Flutter support.
+You can run the project directly from Android Studio or another IDE with Flutter support (see [IDE Configuration](#ide-configuration) below).
 
-#### 4. Build the App
+#### 5. Build the App
 
 To create a release build, run the command for your target platform:
 
 ```bash
 # Android APK
-flutter build apk --release
+fvm flutter build apk --release       # With FVM
+flutter build apk --release           # With global Flutter
 
 # Android App Bundle (for Play Store)
-flutter build appbundle --release
+fvm flutter build appbundle --release # With FVM
+flutter build appbundle --release     # With global Flutter
 
 # iOS (requires macOS and Xcode)
-flutter build ios --release
+fvm flutter build ios --release       # With FVM
+flutter build ios --release           # With global Flutter
 ```
+
+### IDE Configuration
+
+#### VS Code
+- **If using FVM:** Create or edit `.vscode/settings.json` in the project root:
+  ```json
+  {
+    "dart.flutterSdkPath": ".fvm/flutter_sdk",
+    "search.exclude": {
+      "**/.fvm": true
+    },
+    "files.watcherExclude": {
+      "**/.fvm": true
+    }
+  }
+  ```
+- **If using global Flutter:** Omit `.vscode/settings.json` (or leave `dart.flutterSdkPath` unset so VS Code uses your system `PATH` Flutter SDK).
+
+#### Android Studio
+- **If using FVM:** Go to **Settings (Preferences)** > **Languages & Frameworks** > **Flutter**, and set the **Flutter SDK path** to `<project-directory>/.fvm/flutter_sdk`.
+- **If using global Flutter:** Leave the **Flutter SDK path** set to your global Flutter installation directory.
 
 ### Testing
 
 #### Unit and Widget Tests
 
 ```bash
+# With FVM
+fvm flutter test
+
+# Or with global Flutter
 flutter test
 ```
 
 #### Integration Tests
 
 Integration tests need a connected device or running emulator. Check that one is available with
-`flutter devices`, then run:
+`fvm flutter devices` (or `flutter devices`), then run:
 
 ```bash
+# With FVM
+fvm flutter test integration_test
+
+# Or with global Flutter
 flutter test integration_test
 ```
 
