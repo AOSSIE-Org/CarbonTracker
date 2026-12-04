@@ -119,6 +119,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       }
 
       if (location == null) {
+        _showLocationErrorSnackBar();
         return;
       }
 
@@ -126,13 +127,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     } catch (e) {
       if (!mounted || currentGpsEpoch != _gpsEpoch) return;
       debugPrint("Error fetching current location: $e");
-      showAppSnackBar(
-        context,
-        message:
-            'Could not detect your current location. Please enter it manually.',
-        actionLabel: 'Retry',
-        onAction: getLocation,
-      );
+      _showLocationErrorSnackBar();
     } finally {
       if (mounted && currentGpsEpoch == _gpsEpoch) {
         setState(() {
@@ -140,6 +135,16 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         });
       }
     }
+  }
+
+  void _showLocationErrorSnackBar() {
+    showAppSnackBar(
+      context,
+      message:
+          'Could not detect your current location. Please enter it manually.',
+      actionLabel: 'Retry',
+      onAction: getLocation,
+    );
   }
 
   void _handleLocationUnavailable(Map<String, dynamic> res) {
