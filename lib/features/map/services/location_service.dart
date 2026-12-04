@@ -51,6 +51,14 @@ class MapService {
     return {'status': true};
   }
 
+  Future<bool> openLocationSettings() {
+    return Geolocator.openLocationSettings();
+  }
+
+  Future<bool> openAppSettings() {
+    return Geolocator.openAppSettings();
+  }
+
   Future<Position> getCurrentPosition() async {
     try {
       final LocationSettings locationSettings = LocationSettings(

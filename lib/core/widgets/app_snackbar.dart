@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:carbon_tracker/core/config/app_constants.dart';
 import 'package:flutter/material.dart';
 
@@ -12,10 +11,11 @@ void showAppSnackBar(
 }) {
   final messenger = ScaffoldMessenger.of(context);
   messenger.clearSnackBars();
-  final controller = messenger.showSnackBar(
+  messenger.showSnackBar(
     SnackBar(
       behavior: SnackBarBehavior.floating,
       duration: duration,
+      persist: false,
       backgroundColor: AppColors.modalBackgroundColor,
       elevation: 4,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -40,13 +40,6 @@ void showAppSnackBar(
           : null,
     ),
   );
-
-  // Guarantee auto-dismissal even when action buttons prevent Android from timing out
-  Timer(duration, () {
-    try {
-      controller.close();
-    } catch (_) {}
-  });
 }
 
 

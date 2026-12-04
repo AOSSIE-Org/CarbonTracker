@@ -64,6 +64,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   Timer? _debounceTimer;
   int _searchEpoch = 0;
+  int _gpsEpoch = 0;
 
   @override
   void dispose() {
@@ -72,31 +73,50 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   Future<void> getLocation() async {
-    try {
-      if (_startMapRoute) {
-        return;
-      }
+    if (_startMapRoute || _isStartingTrip || _isLocating) {
+      return;
+    }
 
+    final currentGpsEpoch = ++_gpsEpoch;
+
+    try {
       setState(() {
         _isLocating = true;
         _errMessage = "";
       });
 
       final Map<String, dynamic> res = await widget.mapOb.isPermissionGranted();
-      if (!mounted) return;
+      if (!mounted ||
+          currentGpsEpoch != _gpsEpoch ||
+          _startMapRoute ||
+          _isStartingTrip) {
+        return;
+      }
       if (!res['status']) {
         _handleLocationUnavailable(res);
         return;
       }
 
       Position position = await widget.mapOb.getCurrentPosition();
+      if (!mounted ||
+          currentGpsEpoch != _gpsEpoch ||
+          _startMapRoute ||
+          _isStartingTrip) {
+        return;
+      }
+
       SearchResult? location = await widget.mapOb
           .retrieveAddressFromCoordinates(
             position.latitude,
             position.longitude,
           );
 
-      if (!mounted) return;
+      if (!mounted ||
+          currentGpsEpoch != _gpsEpoch ||
+          _startMapRoute ||
+          _isStartingTrip) {
+        return;
+      }
 
       if (location == null) {
         return;
@@ -104,12 +124,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
       _selectStartLocation(location);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || currentGpsEpoch != _gpsEpoch) return;
       setState(() {
         _errMessage = "Error fetching current location: $e";
       });
     } finally {
-      if (mounted) {
+      if (mounted && currentGpsEpoch == _gpsEpoch) {
         setState(() {
           _isLocating = false;
         });
@@ -126,7 +146,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           message:
               'Location services are disabled. Enable GPS to detect your location.',
           actionLabel: 'Settings',
-          onAction: Geolocator.openLocationSettings,
+          onAction: widget.mapOb.openLocationSettings,
         );
       case 'permission_denied_forever':
         showAppSnackBar(
@@ -134,7 +154,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           message:
               'Location permission is permanently denied. Enable it in app settings.',
           actionLabel: 'Settings',
-          onAction: Geolocator.openAppSettings,
+          onAction: widget.mapOb.openAppSettings,
         );
       default:
         showAppSnackBar(
@@ -148,10 +168,18 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     }
   }
 
+  void _cancelPendingSearch() {
+    _debounceTimer?.cancel();
+    _searchEpoch++;
+  }
+
   void _onLocationInputChanged(String value, {required bool isStart}) {
+    if (_isStartingTrip) return;
     final trimmed = value.trim();
     setState(() {
       if (isStart) {
+        _gpsEpoch++;
+        _isLocating = false;
         if (_startLocation?.locationString?.trim() != trimmed) {
           _isStartLocationSelected = false;
           _startLocation = null;
@@ -166,7 +194,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       }
     });
 
-    _debounceTimer?.cancel();
+    _cancelPendingSearch();
 
     // Immediately clear suggestions if input is blank
     if (trimmed.isEmpty) {
@@ -188,7 +216,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     required bool isStart,
     required int epoch,
   }) async {
-    if (epoch != _searchEpoch || !mounted) return;
+    if (epoch != _searchEpoch ||
+        !mounted ||
+        _startMapRoute ||
+        _isStartingTrip) {
+      return;
+    }
 
     try {
       setState(() {
@@ -200,7 +233,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       });
 
       final results = await widget.mapOb.searchPlace(query);
-      if (epoch != _searchEpoch || !mounted) return;
+      if (epoch != _searchEpoch ||
+          !mounted ||
+          _startMapRoute ||
+          _isStartingTrip) {
+        return;
+      }
 
       setState(() {
         if (isStart) {
@@ -215,6 +253,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   void _selectStartLocation(SearchResult value) {
+    if (_isStartingTrip) return;
     FocusScope.of(context).unfocus();
     if (_isSameLocation(value, _destinationLocation)) {
       showAppSnackBar(
@@ -224,7 +263,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       return;
     }
 
+    _cancelPendingSearch();
+    _gpsEpoch++;
     setState(() {
+      _isLocating = false;
       _startLocationSuggestions = [];
       _destinationLocationSuggestions = [];
       _isStartLocationSelected = true;
@@ -236,6 +278,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   void _selectDestinationLocation(SearchResult value) {
+    if (_isStartingTrip) return;
     FocusScope.of(context).unfocus();
     if (_isSameLocation(_startLocation, value)) {
       showAppSnackBar(
@@ -245,6 +288,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       return;
     }
 
+    _cancelPendingSearch();
     setState(() {
       _destinationLocationSuggestions = [];
       _startLocationSuggestions = [];
@@ -276,8 +320,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   void resetState() {
-    _debounceTimer?.cancel();
+    _cancelPendingSearch();
+    _gpsEpoch++;
     setState(() {
+      _isLocating = false;
       _startMapRoute = false;
       _isStartLocationSelected = false;
       _isDestinationLocationSelected = false;
@@ -293,21 +339,36 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   Future<void> _startTrip(ComparisonTransportMode comparisonMode) async {
-    if (_selectedTransportMode == null || _totalDistanceKm == null) return;
+    final startLocation = _startLocation;
+    final destinationLocation = _destinationLocation;
+    final transportMode = _selectedTransportMode;
+    final distanceKm = _totalDistanceKm;
+    final estimatedMinutes = _estimatedTimeMinutes;
 
+    if (_isStartingTrip ||
+        startLocation == null ||
+        destinationLocation == null ||
+        transportMode == null ||
+        distanceKm == null) {
+      return;
+    }
+
+    _cancelPendingSearch();
+    _gpsEpoch++;
     setState(() {
       _isStartingTrip = true;
+      _isLocating = false;
     });
 
     try {
       int id = await widget.tripRepo.startTrip(
         Trip(
           date: DateTime.now(),
-          distance: _totalDistanceKm!,
-          transportMode: _selectedTransportMode!.name,
+          distance: distanceKm,
+          transportMode: transportMode.name,
           carbonSaved: CarbonCalculator.emissionSaved(
             comparisonMode,
-            _totalDistanceKm!,
+            distanceKm,
           ),
         ),
       );
@@ -320,6 +381,13 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       if (!mounted) return;
 
       setState(() {
+        _startLocation = startLocation;
+        _destinationLocation = destinationLocation;
+        _isStartLocationSelected = true;
+        _isDestinationLocationSelected = true;
+        _selectedTransportMode = transportMode;
+        _totalDistanceKm = distanceKm;
+        _estimatedTimeMinutes = estimatedMinutes;
         _currentTripId = id;
         _startMapRoute = true;
       });
@@ -491,6 +559,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                 destinationLocations:
                                     _destinationLocationSuggestions,
                                 isLocating: _isLocating,
+                                enabled: !_isStartingTrip,
                                 onLocatePressed: getLocation,
                                 onCurrentSelection: _selectStartLocation,
                                 onDestinationSelection:_selectDestinationLocation,
@@ -546,7 +615,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                         children: List.generate(
                                           TransportModes.values.length,
                                           (i) => ElevatedButton(
-                                            onPressed: () {
+                                            onPressed: _isStartingTrip
+                                                ? null
+                                                : () {
                                               final start = _startLocation;
                                               final dest = _destinationLocation;
 

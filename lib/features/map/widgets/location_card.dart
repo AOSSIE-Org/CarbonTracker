@@ -14,6 +14,7 @@ class LocationCard extends StatefulWidget {
   final ValueChanged<String> onDestinationChanged;
   final VoidCallback? onLocatePressed;
   final bool isLocating;
+  final bool enabled;
 
   const LocationCard({
     super.key,
@@ -26,6 +27,7 @@ class LocationCard extends StatefulWidget {
     required this.onDestinationChanged,
     this.onLocatePressed,
     this.isLocating = false,
+    this.enabled = true,
   });
 
   @override
@@ -48,9 +50,11 @@ class _LocationCardState extends State<LocationCard> {
   @override
   void didUpdateWidget(covariant LocationCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.currentLocation?.locationString !=
-        oldWidget.currentLocation?.locationString) {
-      currentController.text = widget.currentLocation?.locationString ?? '';
+    final newText = widget.currentLocation?.locationString;
+    if (newText != null &&
+        newText != oldWidget.currentLocation?.locationString &&
+        currentController.text != newText) {
+      currentController.text = newText;
     }
   }
 
@@ -88,6 +92,7 @@ class _LocationCardState extends State<LocationCard> {
             controller: currentController,
             onChanged: widget.onCurrentChanged,
             type: LocationType.current,
+            enabled: widget.enabled,
             trailing: widget.onLocatePressed == null
                 ? null
                 : SizedBox(
@@ -113,7 +118,9 @@ class _LocationCardState extends State<LocationCard> {
                               size: 20,
                               color: AppColors.secondaryColor,
                             ),
-                            onPressed: widget.onLocatePressed,
+                            onPressed: widget.enabled
+                                ? widget.onLocatePressed
+                                : null,
                           ),
                   ),
           ),
@@ -136,6 +143,7 @@ class _LocationCardState extends State<LocationCard> {
             controller: destinationController,
             onChanged: widget.onDestinationChanged,
             type: LocationType.destination,
+            enabled: widget.enabled,
           ),
         ],
       ),

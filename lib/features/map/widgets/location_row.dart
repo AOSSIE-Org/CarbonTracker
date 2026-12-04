@@ -14,6 +14,7 @@ class LocationRow extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final LocationType type;
   final Widget? trailing;
+  final bool enabled;
 
   const LocationRow({
     super.key,
@@ -26,6 +27,7 @@ class LocationRow extends StatelessWidget {
     required this.onChanged,
     required this.type,
     this.trailing,
+    this.enabled = true,
   });
 
   @override
@@ -57,6 +59,7 @@ class LocationRow extends StatelessWidget {
                     ),
                     TextField(
                       controller: controller,
+                      enabled: enabled,
                       onChanged: (value) {
                         onChanged(value);
                       },

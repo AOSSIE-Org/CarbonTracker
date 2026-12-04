@@ -7,6 +7,7 @@ import 'package:carbon_tracker/features/map/models/search_results.dart';
 import 'package:carbon_tracker/features/map/repositories/trip_repository.dart';
 import 'package:carbon_tracker/features/map/screens/map_screen.dart';
 import 'package:carbon_tracker/features/map/services/location_service.dart';
+import 'package:carbon_tracker/features/map/widgets/location_options.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_osm_plugin/flutter_osm_plugin.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,8 +46,22 @@ class _TestTripsNotifier extends TripsNotifier {
 class _FakeMapService extends MapService {
   final Map<String, dynamic> permissionResult;
   int searchPlaceCallCount = 0;
+  int openLocationSettingsCallCount = 0;
+  int openAppSettingsCallCount = 0;
 
   _FakeMapService({this.permissionResult = const {'status': true}});
+
+  @override
+  Future<bool> openLocationSettings() async {
+    openLocationSettingsCallCount++;
+    return true;
+  }
+
+  @override
+  Future<bool> openAppSettings() async {
+    openAppSettingsCallCount++;
+    return true;
+  }
 
   @override
   Future<Map<String, dynamic>> isPermissionGranted() async {
@@ -273,8 +288,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
 
-      // "Howrah" appears in the TextField and in the suggestion list
-      expect(find.text('Howrah'), findsWidgets);
+      // "Howrah" appears in the suggestion list
+      expect(
+        find.descendant(
+          of: find.byType(LocationOptions),
+          matching: find.text('Howrah'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('selects a destination from the search results', (
@@ -482,6 +503,14 @@ void main() {
           findsNothing,
         );
         expect(find.text('Settings'), findsNothing);
+
+        // Re-trigger and tap Settings action to verify LocationService wrapper is called
+        await tester.tap(find.byIcon(Icons.gps_fixed));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Settings'));
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(mapService.openLocationSettingsCallCount, 1);
       },
     );
 
@@ -531,6 +560,14 @@ void main() {
         findsNothing,
       );
       expect(find.text('Settings'), findsNothing);
+
+      // Re-trigger and tap Settings action to verify LocationService wrapper is called
+      await tester.tap(find.byIcon(Icons.gps_fixed));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(mapService.openAppSettingsCallCount, 1);
     });
   });
 
@@ -644,15 +681,34 @@ void main() {
       await tester.pumpAndSettle();
 
       // Start suggestion tile is visible
-      expect(find.text('Kolkata'), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.byType(LocationOptions),
+          matching: find.text('Kolkata'),
+        ),
+        findsOneWidget,
+      );
 
       // 2. Type in destination field
       await tester.enterText(textFields.at(1), 'Howrah');
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
 
-      // Destination suggestions are visible
-      expect(find.text('Howrah'), findsWidgets);
+      // Start suggestions are cleared and destination suggestions are visible
+      expect(
+        find.descendant(
+          of: find.byType(LocationOptions),
+          matching: find.text('Kolkata'),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(LocationOptions),
+          matching: find.text('Howrah'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets(
