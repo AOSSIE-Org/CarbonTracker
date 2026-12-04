@@ -125,9 +125,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       _selectStartLocation(location);
     } catch (e) {
       if (!mounted || currentGpsEpoch != _gpsEpoch) return;
-      setState(() {
-        _errMessage = "Error fetching current location: $e";
-      });
+      debugPrint("Error fetching current location: $e");
+      showAppSnackBar(
+        context,
+        message:
+            'Could not detect your current location. Please enter it manually.',
+        actionLabel: 'Retry',
+        onAction: getLocation,
+      );
     } finally {
       if (mounted && currentGpsEpoch == _gpsEpoch) {
         setState(() {
@@ -180,12 +185,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       if (isStart) {
         _gpsEpoch++;
         _isLocating = false;
+        _destinationLocationSuggestions = [];
         if (_startLocation?.locationString?.trim() != trimmed) {
           _isStartLocationSelected = false;
           _startLocation = null;
           _selectedTransportMode = null;
         }
       } else {
+        _startLocationSuggestions = [];
         if (_destinationLocation?.locationString?.trim() != trimmed) {
           _isDestinationLocationSelected = false;
           _destinationLocation = null;
@@ -206,7 +213,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     }
 
     final currentEpoch = ++_searchEpoch;
-    _debounceTimer = Timer(const Duration(milliseconds: 350), () {
+    _debounceTimer = Timer(const Duration(milliseconds: 600), () {
       _executeSearch(trimmed, isStart: isStart, epoch: currentEpoch);
     });
   }
@@ -224,14 +231,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     }
 
     try {
-      setState(() {
-        if (isStart) {
-          _destinationLocationSuggestions = [];
-        } else {
-          _startLocationSuggestions = [];
-        }
-      });
-
       final results = await widget.mapOb.searchPlace(query);
       if (epoch != _searchEpoch ||
           !mounted ||

@@ -285,7 +285,7 @@ void main() {
       //
       // The destination field is the second one.
       await tester.enterText(textFields.at(1), 'Howrah');
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 
       // "Howrah" appears in the suggestion list
@@ -316,7 +316,7 @@ void main() {
       final textFields = find.byType(TextField);
 
       await tester.enterText(textFields.at(1), 'Howrah');
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 
       // Select the fake destination result from suggestions.
@@ -366,14 +366,14 @@ void main() {
       final textFields = find.byType(TextField);
 
       await tester.enterText(textFields.at(0), 'Kolkata');
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Kolkata').last);
       await tester.pumpAndSettle();
 
       // 2. Enter destination and select from suggestions
       await tester.enterText(textFields.at(1), 'Howrah');
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Howrah').last);
       await tester.pumpAndSettle();
@@ -593,14 +593,14 @@ void main() {
 
         // Select "Kolkata" as start
         await tester.enterText(textFields.at(0), 'Kolkata');
-        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 700));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Kolkata').last);
         await tester.pumpAndSettle();
 
         // Select "Kolkata" as destination as well
         await tester.enterText(textFields.at(1), 'Kolkata');
-        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 700));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Kolkata').last);
         await tester.pumpAndSettle();
@@ -646,7 +646,7 @@ void main() {
         // User types arbitrary text in both without tapping any suggestion
         await tester.enterText(textFields.at(0), 'Some random place');
         await tester.enterText(textFields.at(1), 'Another random place');
-        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 700));
         await tester.pumpAndSettle();
 
         // Transport modes should NOT appear because neither has verified coordinates
@@ -677,7 +677,7 @@ void main() {
 
       // 1. Type in start field to show start suggestions
       await tester.enterText(textFields.at(0), 'Kolkata');
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 
       // Start suggestion tile is visible
@@ -691,10 +691,9 @@ void main() {
 
       // 2. Type in destination field
       await tester.enterText(textFields.at(1), 'Howrah');
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pumpAndSettle();
+      await tester.pump();
 
-      // Start suggestions are cleared and destination suggestions are visible
+      // Start suggestions clear immediately before the debounce timer fires
       expect(
         find.descendant(
           of: find.byType(LocationOptions),
@@ -702,6 +701,11 @@ void main() {
         ),
         findsNothing,
       );
+
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+
+      // Destination suggestions are visible
       expect(
         find.descendant(
           of: find.byType(LocationOptions),
@@ -732,7 +736,7 @@ void main() {
 
         // Type whitespace only
         await tester.enterText(textFields.at(0), '    ');
-        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 700));
         await tester.pumpAndSettle();
 
         // searchPlace should never have been invoked
