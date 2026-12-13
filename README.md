@@ -142,7 +142,7 @@ flowchart TD
 
     D --> P[Profile Tab]
     P --> K[Export Trip History as JSON]
-    P --> L[Clear Stored Trips / Sign Out]
+    P --> L[Clear Stored Trips / Sign Out - Reset DB]
 
     D --> N[Carbon Tab: Daily & Weekly Savings]
 ```
@@ -166,7 +166,7 @@ flowchart TD
 
 4. **Managing Data**
     - User navigates to the Profile tab
-    - Can export trip history as JSON, clear stored trips, or sign out (which deletes the local user profile)
+    - Can export trip history as JSON, clear stored trips, or sign out (which resets the local database, deleting the user profile, stored trips, and activity data)
 
 5. **View Carbon Metrics**
     - User navigates to the Carbon tab
@@ -225,7 +225,7 @@ You can run the project directly from Android Studio or another IDE with Flutter
 #### 4. Build the App
 
 > [!NOTE]
-> Android release builds (`apk --release` / `appbundle --release`) require `android/key.properties` and a signing keystore configured for `android/app/build.gradle.kts`. For unsigned local testing, use `flutter build apk --debug`.
+> Android builds currently require `android/key.properties` (`keyAlias`, `keyPassword`, `storeFile`, and `storePassword`) and a signing keystore configured for `android/app/build.gradle.kts`. Because `signingConfigs.create("release")` is evaluated during Gradle project configuration, even debug builds (`flutter build apk --debug`) will fail if `android/key.properties` is absent.
 
 To create a release build, run the command for your target platform:
 
