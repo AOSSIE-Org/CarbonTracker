@@ -13,6 +13,8 @@ class LocationRow extends StatelessWidget {
   final ValueChanged<SearchResult> onSelection;
   final ValueChanged<String> onChanged;
   final LocationType type;
+  final Widget? trailing;
+  final bool enabled;
 
   const LocationRow({
     super.key,
@@ -24,6 +26,8 @@ class LocationRow extends StatelessWidget {
     required this.onSelection,
     required this.onChanged,
     required this.type,
+    this.trailing,
+    this.enabled = true,
   });
 
   @override
@@ -48,17 +52,18 @@ class LocationRow extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.secondaryColor,
                       ),
                     ),
                     TextField(
                       controller: controller,
+                      enabled: enabled,
                       onChanged: (value) {
                         onChanged(value);
                       },
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 14,
                         color: AppColors.subtitleText,
                       ),
@@ -66,12 +71,15 @@ class LocationRow extends StatelessWidget {
                         isDense: true,
                         hintText: placeholder,
                         border: InputBorder.none,
-                        hintStyle: TextStyle(color: AppColors.subtitleText),
+                        hintStyle: const TextStyle(
+                          color: AppColors.subtitleText,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
             ],
           ),
         ),

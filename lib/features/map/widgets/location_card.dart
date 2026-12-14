@@ -1,3 +1,4 @@
+import 'package:carbon_tracker/core/config/app_constants.dart';
 import 'package:carbon_tracker/features/map/models/location_type.dart';
 import 'package:carbon_tracker/features/map/models/search_results.dart';
 import 'package:carbon_tracker/features/map/widgets/location_row.dart';
@@ -11,6 +12,9 @@ class LocationCard extends StatefulWidget {
   final List<SearchResult?> destinationLocations;
   final ValueChanged<String> onCurrentChanged;
   final ValueChanged<String> onDestinationChanged;
+  final VoidCallback? onLocatePressed;
+  final bool isLocating;
+  final bool enabled;
 
   const LocationCard({
     super.key,
@@ -21,6 +25,9 @@ class LocationCard extends StatefulWidget {
     required this.onCurrentSelection,
     required this.onCurrentChanged,
     required this.onDestinationChanged,
+    this.onLocatePressed,
+    this.isLocating = false,
+    this.enabled = true,
   });
 
   @override
@@ -34,16 +41,20 @@ class _LocationCardState extends State<LocationCard> {
   @override
   void initState() {
     super.initState();
-    currentController = TextEditingController();
+    currentController = TextEditingController(
+      text: widget.currentLocation?.locationString ?? '',
+    );
     destinationController = TextEditingController();
   }
 
   @override
   void didUpdateWidget(covariant LocationCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.currentLocation?.locationString !=
-        oldWidget.currentLocation?.locationString) {
-      currentController.text = widget.currentLocation?.locationString ?? '';
+    final newText = widget.currentLocation?.locationString;
+    if (newText != null &&
+        newText != oldWidget.currentLocation?.locationString &&
+        currentController.text != newText) {
+      currentController.text = newText;
     }
   }
 
@@ -73,14 +84,45 @@ class _LocationCardState extends State<LocationCard> {
         mainAxisSize: MainAxisSize.min,
         children: [
           LocationRow(
-            icon: Icons.my_location,
-            label: 'Current Location',
-            placeholder: 'Where are you at?',
+            icon: Icons.trip_origin_rounded,
+            label: 'Start Location',
+            placeholder: 'Search start location or use GPS',
             locations: widget.currentLocations,
             onSelection: widget.onCurrentSelection,
             controller: currentController,
             onChanged: widget.onCurrentChanged,
             type: LocationType.current,
+            enabled: widget.enabled,
+            trailing: widget.onLocatePressed == null
+                ? null
+                : SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: widget.isLocating
+                        ? const Center(
+                            child: SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.secondaryColor,
+                              ),
+                            ),
+                          )
+                        : IconButton(
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            tooltip: 'Use current GPS location',
+                            icon: const Icon(
+                              Icons.gps_fixed,
+                              size: 20,
+                              color: AppColors.secondaryColor,
+                            ),
+                            onPressed: widget.enabled
+                                ? widget.onLocatePressed
+                                : null,
+                          ),
+                  ),
           ),
           if (widget.currentLocations.isEmpty &&
               widget.destinationLocations.isEmpty)
@@ -101,6 +143,7 @@ class _LocationCardState extends State<LocationCard> {
             controller: destinationController,
             onChanged: widget.onDestinationChanged,
             type: LocationType.destination,
+            enabled: widget.enabled,
           ),
         ],
       ),
