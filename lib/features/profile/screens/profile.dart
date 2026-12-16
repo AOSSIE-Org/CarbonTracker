@@ -374,6 +374,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     } else if (permStatus?.isUnavailable == true) {
       statusText = 'Not Installed';
       statusColor = const Color(0xFFD97706);
+    } else if (permStatus?.isUnknown == true) {
+      statusText = 'Managed in Health';
+      statusColor = const Color(0xFF2563EB);
     } else {
       statusText = 'Denied';
       statusColor = const Color(0xFFDC2626);
@@ -430,7 +433,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               }
             },
             child: Text(
-              permStatus?.isGranted == true ? 'Manage' : 'Grant',
+              (permStatus?.isGranted == true || permStatus?.isUnknown == true)
+                  ? 'Manage'
+                  : 'Grant',
               style: const TextStyle(
                 color: AppColors.secondaryColor,
                 fontWeight: FontWeight.bold,

@@ -16,7 +16,7 @@ class HealthPermissionBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (statusResult.isGranted) {
+    if (statusResult.isGranted || statusResult.isUnknown) {
       return const SizedBox.shrink();
     }
 

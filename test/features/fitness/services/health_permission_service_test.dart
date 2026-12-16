@@ -11,12 +11,14 @@ class _FakeHealthService implements IHealthService {
   _FakeHealthService();
 
   bool permissionsGranted = true;
+  bool? hasPermissionsOverride;
 
   @override
   Future<bool> requestPermissions() async => permissionsGranted;
 
   @override
-  Future<bool> hasGrantedPermissions() async => permissionsGranted;
+  Future<bool?> hasGrantedPermissions() async =>
+      hasPermissionsOverride ?? permissionsGranted;
 
   @override
   Future<void> initialize() async {}
@@ -260,6 +262,26 @@ void main() {
         expect(success, isTrue);
       },
     );
+
+    test(
+      'requestPermissions returns granted when MATCHMAKING_ERROR is thrown',
+      () async {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+              if (call.method == 'showMatchmakingModal') {
+                throw PlatformException(
+                  code: 'MATCHMAKING_ERROR',
+                  message: 'Matchmaking unavailable',
+                );
+              }
+              return null;
+            });
+
+        final result = await service.requestPermissions();
+        expect(result.status, HealthPermissionStatus.granted);
+        expect(result.hasAccess, isTrue);
+      },
+    );
   });
 
   group('HealthPermissionService on iOS', () {
@@ -293,5 +315,30 @@ void main() {
         expect(result.status, HealthPermissionStatus.denied);
       },
     );
+
+    test(
+      'getPermissionStatus returns unknown with hasAccess when HealthKit returns null',
+      () async {
+        fakeHealthService.hasPermissionsOverride = null;
+        // Override via a dedicated fake that returns null from hasGrantedPermissions
+        final nullHealthService = _NullCheckHealthService();
+        final iosService = HealthPermissionService(
+          healthService: nullHealthService,
+        );
+
+        final statusResult = await iosService.getPermissionStatus();
+        expect(statusResult.status, HealthPermissionStatus.unknown);
+        expect(statusResult.hasAccess, isTrue);
+
+        final reqResult = await iosService.requestPermissions();
+        expect(reqResult.status, HealthPermissionStatus.unknown);
+        expect(reqResult.hasAccess, isTrue);
+      },
+    );
   });
+}
+
+class _NullCheckHealthService extends _FakeHealthService {
+  @override
+  Future<bool?> hasGrantedPermissions() async => null;
 }

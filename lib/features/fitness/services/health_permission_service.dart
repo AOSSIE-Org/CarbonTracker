@@ -56,6 +56,13 @@ class HealthPermissionService implements IHealthPermissionService {
             message: e.message ?? 'Health permissions denied',
           );
         }
+        if (e.code == 'MATCHMAKING_ERROR') {
+          return HealthPermissionResult(
+            status: HealthPermissionStatus.granted,
+            message:
+                e.message ?? 'Matchmaking failed after permissions were granted',
+          );
+        }
         // Keep real, unexpected errors surfacing as exceptions
         rethrow;
       } on MissingPluginException {
@@ -70,18 +77,20 @@ class HealthPermissionService implements IHealthPermissionService {
 
     if (_isIOS) {
       try {
-        final granted = await _healthService.requestPermissions();
-        if (granted) {
-          return const HealthPermissionResult(
-            status: HealthPermissionStatus.granted,
-            message: 'HealthKit permissions granted',
-          );
-        } else {
+        final completed = await _healthService.requestPermissions();
+        if (!completed) {
           return const HealthPermissionResult(
             status: HealthPermissionStatus.denied,
             message: 'HealthKit permissions denied',
           );
         }
+        final hasPerms = await _healthService.hasGrantedPermissions();
+        return _mapIosCheckResult(
+          hasPerms,
+          grantedMessage: 'HealthKit permissions granted',
+          unknownMessage:
+              'HealthKit authorization completed; read access is inconclusive',
+        );
       } catch (e) {
         debugPrint('Error requesting iOS HealthKit permissions: $e');
         rethrow;
@@ -94,6 +103,29 @@ class HealthPermissionService implements IHealthPermissionService {
       status: granted
           ? HealthPermissionStatus.granted
           : HealthPermissionStatus.denied,
+    );
+  }
+
+  HealthPermissionResult _mapIosCheckResult(
+    bool? hasPerms, {
+    String? grantedMessage,
+    String? unknownMessage,
+  }) {
+    if (hasPerms == true) {
+      return HealthPermissionResult(
+        status: HealthPermissionStatus.granted,
+        message: grantedMessage,
+      );
+    }
+    if (hasPerms == null) {
+      return HealthPermissionResult(
+        status: HealthPermissionStatus.unknown,
+        message: unknownMessage,
+      );
+    }
+    return const HealthPermissionResult(
+      status: HealthPermissionStatus.denied,
+      message: 'HealthKit permissions denied',
     );
   }
 
@@ -121,7 +153,7 @@ class HealthPermissionService implements IHealthPermissionService {
         // Fallback for mocked or unsupported environments
         final hasPerms = await _healthService.hasGrantedPermissions();
         return HealthPermissionResult(
-          status: hasPerms
+          status: hasPerms == true
               ? HealthPermissionStatus.granted
               : HealthPermissionStatus.denied,
         );
@@ -130,16 +162,12 @@ class HealthPermissionService implements IHealthPermissionService {
 
     if (_isIOS) {
       final hasPerms = await _healthService.hasGrantedPermissions();
-      return HealthPermissionResult(
-        status: hasPerms
-            ? HealthPermissionStatus.granted
-            : HealthPermissionStatus.denied,
-      );
+      return _mapIosCheckResult(hasPerms);
     }
 
     final hasPerms = await _healthService.hasGrantedPermissions();
     return HealthPermissionResult(
-      status: hasPerms
+      status: hasPerms == true
           ? HealthPermissionStatus.granted
           : HealthPermissionStatus.denied,
     );
@@ -161,9 +189,7 @@ class HealthPermissionService implements IHealthPermissionService {
     // Fallback: try opening app-settings via url_launcher
     try {
       final uri = Uri.parse('app-settings:');
-      if (await canLaunchUrl(uri)) {
-        return await launchUrl(uri);
-      }
+      return await launchUrl(uri);
     } catch (_) {}
 
     return false;

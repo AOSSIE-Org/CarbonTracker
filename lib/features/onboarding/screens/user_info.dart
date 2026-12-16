@@ -124,104 +124,120 @@ class _UserInfoScreenState extends ConsumerState<UserInfoScreen> {
   }
 
   Future<void> handleContinue() async {
-    final isAndroid = defaultTargetPlatform == TargetPlatform.android;
-    final isIOS = defaultTargetPlatform == TargetPlatform.iOS;
-    final permissionService = ref.read(healthPermissionServiceProvider);
+    if (_isLoading) return;
 
-    if (isAndroid) {
-      try {
-        final result = await permissionService.requestPermissions();
-        ref.read(healthPermissionStatusProvider.notifier).update(result);
+    setState(() {
+      _isLoading = true;
+    });
 
-        if (!mounted) return;
+    try {
+      final isAndroid = defaultTargetPlatform == TargetPlatform.android;
+      final isIOS = defaultTargetPlatform == TargetPlatform.iOS;
+      final permissionService = ref.read(healthPermissionServiceProvider);
 
-        if (result.isGranted) {
-          await showWatchModal(context);
-        } else if (result.isUnavailable) {
+      if (isAndroid) {
+        try {
+          final result = await permissionService.requestPermissions();
+          ref.read(healthPermissionStatusProvider.notifier).update(result);
+
+          if (!mounted) return;
+
+          if (result.isGranted) {
+            await showWatchModal(context);
+          } else if (result.isUnavailable) {
+            ScaffoldMessenger.of(context).clearSnackBars();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: const Text(
+                  'Health Connect is unavailable. Please install Health Connect to get full functionality.',
+                ),
+                action: SnackBarAction(
+                  label: 'Install',
+                  onPressed: () {
+                    permissionService.openHealthConnectPlayStore();
+                  },
+                ),
+              ),
+            );
+          } else {
+            // Denied or partially granted
+            ScaffoldMessenger.of(context).clearSnackBars();
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Health permission denied, please grant permission to get full functionality',
+                ),
+              ),
+            );
+          }
+        } catch (e) {
+          debugPrint("Error checking health permissions: $e");
+          if (!mounted) return;
           ScaffoldMessenger.of(context).clearSnackBars();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text(
-                'Health Connect is unavailable. Please install Health Connect to get full functionality.',
-              ),
-              action: SnackBarAction(
-                label: 'Install',
-                onPressed: () {
-                  permissionService.openHealthConnectPlayStore();
-                },
-              ),
+              content: Text('Error during matchmaking: $e. Please try again.'),
             ),
           );
-        } else {
-          // Denied or partially granted
+          return;
+        }
+      }
+
+      if (isIOS) {
+        try {
+          final result = await permissionService.requestPermissions();
+          ref.read(healthPermissionStatusProvider.notifier).update(result);
+
+          if (!mounted) return;
+
+          if (result.isDenied) {
+            ScaffoldMessenger.of(context).clearSnackBars();
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Health permission denied, please grant permission to get full functionality',
+                ),
+              ),
+            );
+          }
+        } catch (e) {
+          debugPrint("Error checking iOS HealthKit permissions: $e");
+          if (!mounted) return;
           ScaffoldMessenger.of(context).clearSnackBars();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Health permission denied, please grant permission to get full functionality',
+                'Error checking permissions: $e. Please try again.',
               ),
             ),
           );
+          return;
         }
-      } catch (e) {
-        debugPrint("Error checking health permissions: $e");
-        if (!mounted) return;
+      }
+
+      if (!mounted) return;
+
+      User? user = await createUserProfile();
+
+      if (!mounted) return;
+
+      if (user != null) {
+        context.goNamed(RouteNames.mainScreen);
+      } else {
         ScaffoldMessenger.of(context).clearSnackBars();
+
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error during matchmaking: $e. Please try again.'),
+          const SnackBar(
+            content: Text('Error creating user profile. Please try again.'),
           ),
         );
-        return;
       }
-    }
-
-    if (isIOS) {
-      try {
-        final result = await permissionService.requestPermissions();
-        ref.read(healthPermissionStatusProvider.notifier).update(result);
-
-        if (!mounted) return;
-
-        if (!result.isGranted) {
-          ScaffoldMessenger.of(context).clearSnackBars();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Health permission denied, please grant permission to get full functionality',
-              ),
-            ),
-          );
-        }
-      } catch (e) {
-        debugPrint("Error checking iOS HealthKit permissions: $e");
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error checking permissions: $e. Please try again.'),
-          ),
-        );
-        return;
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
       }
-    }
-
-    if (!mounted) return;
-
-    User? user = await createUserProfile();
-
-    if (!mounted) return;
-
-    if (user != null) {
-      context.goNamed(RouteNames.mainScreen);
-    } else {
-      ScaffoldMessenger.of(context).clearSnackBars();
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Error creating user profile. Please try again.'),
-        ),
-      );
     }
   }
 

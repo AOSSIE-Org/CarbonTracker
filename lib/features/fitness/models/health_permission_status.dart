@@ -1,4 +1,4 @@
-enum HealthPermissionStatus { granted, partial, denied, unavailable }
+enum HealthPermissionStatus { granted, partial, denied, unavailable, unknown }
 
 class HealthPermissionResult {
   final HealthPermissionStatus status;
@@ -15,7 +15,8 @@ class HealthPermissionResult {
   bool get isPartial => status == HealthPermissionStatus.partial;
   bool get isDenied => status == HealthPermissionStatus.denied;
   bool get isUnavailable => status == HealthPermissionStatus.unavailable;
-  bool get hasAccess => isGranted || isPartial;
+  bool get isUnknown => status == HealthPermissionStatus.unknown;
+  bool get hasAccess => isGranted || isPartial || isUnknown;
 
   factory HealthPermissionResult.fromMap(Map<dynamic, dynamic>? map) {
     if (map == null) {

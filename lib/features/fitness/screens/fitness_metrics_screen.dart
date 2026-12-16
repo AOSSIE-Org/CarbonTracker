@@ -33,6 +33,7 @@ class _FitnessMetricsScreenState extends ConsumerState<FitnessMetricsScreen>
   bool _isRefreshing = false;
   bool _permissionsGranted = false;
   bool _isBannerDismissed = false;
+  int _refreshGeneration = 0;
   double heartRate = 0.0;
   List<ActivityData> activities = [];
   late final IHealthService _healthService;
@@ -73,10 +74,14 @@ class _FitnessMetricsScreenState extends ConsumerState<FitnessMetricsScreen>
           _isBannerDismissed = false;
         });
         await _onRefresh();
-      } else if (status.isPartial) {
+      } else if (status.isPartial || status.isUnknown) {
         await _onRefresh();
       } else {
-        setState(() {});
+        _refreshGeneration++;
+        setState(() {
+          _stats = [];
+          _permissionsGranted = false;
+        });
       }
     } catch (e) {
       debugPrint('Error re-checking permissions on resume: $e');
@@ -97,10 +102,11 @@ class _FitnessMetricsScreenState extends ConsumerState<FitnessMetricsScreen>
 
   // Fetch health data and update the state
   Future<void> getStats() async {
+    final generation = _refreshGeneration;
     List<StatCardData> data = [];
     data = await _healthService.generateData();
     debugPrint('Generated stats: ${data.length}');
-    if (!mounted) return;
+    if (!mounted || generation != _refreshGeneration) return;
     setState(() {
       _stats = data;
       _permissionsGranted = true;
@@ -136,6 +142,7 @@ class _FitnessMetricsScreenState extends ConsumerState<FitnessMetricsScreen>
 
   Future<void> _onRefresh() async {
     if (_isRefreshing) return;
+    final generation = _refreshGeneration;
 
     try {
       setState(() {
@@ -170,7 +177,7 @@ class _FitnessMetricsScreenState extends ConsumerState<FitnessMetricsScreen>
         hasPermission = statusResult.hasAccess;
       }
 
-      if (!hasPermission) {
+      if (!hasPermission || generation != _refreshGeneration) {
         if (!mounted) return;
         setState(() {
           _stats = [];
