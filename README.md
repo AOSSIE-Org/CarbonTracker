@@ -234,6 +234,39 @@ Integration tests need a connected device or running emulator. Check that one is
 flutter test integration_test
 ```
 
+#### Testing Policy
+
+All new functionality must include tests in the automated test suite. Pull requests that add or change
+behavior without corresponding tests may be asked to add them before merging.
+
+- Unit and widget tests go in `test/`
+- Integration tests go in `integration_test/`
+- Run `flutter test` before opening a PR and make sure all tests pass
+
+### Code Style
+
+CarbonTracker follows standard Dart and Flutter conventions.
+
+- Follow the [Effective Dart](https://dart.dev/effective-dart) style guide
+- Format your code with `dart format` before committing:
+  ```bash
+  dart format .
+  ```
+- Run static analysis and fix any issues before opening a PR:
+  ```bash
+  flutter analyze
+  ```
+- This project uses [`flutter_lints`](https://pub.dev/packages/flutter_lints) for linting, make sure your changes don't introduce new lint warnings
+- Prefer `const` constructors where possible for widgets that don't change
+- Use `final` for variables that aren't reassigned
+- Follow the existing feature-based folder structure when adding new files
+- Use Riverpod conventions consistent with the rest of the codebase for state management
+- Keep widget build methods readable. Extract complex widgets into their own private widgets or methods when a `build()` method grows too large
+
+### Community
+
+Use the [CarbonTracker project channel](https://discord.com/channels/1022871757289422898/1500961382831755264) on Discord for project-specific discussion and to post your PR/issue updates.
+
 ## 📱 App Screenshots
 
 |                                                          |                                                            |                                                            |
