@@ -92,13 +92,15 @@ void showMapModal(
                       children: [
                         Expanded(
                           child: TextButton(
-                            onPressed: () {
-                              onCompleted();
+                            onPressed: isLoading
+                                ? null
+                                : () {
+                                    onCompleted();
 
-                              if (!context.mounted) return;
+                                    if (!context.mounted) return;
 
-                              Navigator.pop(context);
-                            },
+                                    Navigator.pop(context);
+                                  },
                             style: TextButton.styleFrom(
                               backgroundColor: AppColors.secondaryColor,
                               foregroundColor: AppColors.primaryColor,
@@ -110,9 +112,9 @@ void showMapModal(
                                 borderRadius: BorderRadius.circular(8),
                               ),
                             ),
-                            child: const FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text("Completed Trip", maxLines: 1),
+                            child: const Text(
+                              "Completed Trip",
+                              textAlign: TextAlign.center,
                             ),
                           ),
                         ),
@@ -154,9 +156,9 @@ void showMapModal(
                                 borderRadius: BorderRadius.circular(8),
                               ),
                             ),
-                            child: const FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text("Cancel Trip", maxLines: 1),
+                            child: const Text(
+                              "Cancel Trip",
+                              textAlign: TextAlign.center,
                             ),
                           ),
                         ),
