@@ -89,67 +89,76 @@ void showMapModal(
                     ),
                     const SizedBox(height: 16),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        TextButton(
-                          onPressed: () {
-                            onCompleted();
+                        Expanded(
+                          child: TextButton(
+                            onPressed: () {
+                              onCompleted();
 
-                            if (!context.mounted) return;
+                              if (!context.mounted) return;
 
-                            Navigator.pop(context);
-                          },
-                          style: TextButton.styleFrom(
-                            backgroundColor: AppColors.secondaryColor,
-                            foregroundColor: AppColors.primaryColor,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
+                              Navigator.pop(context);
+                            },
+                            style: TextButton.styleFrom(
+                              backgroundColor: AppColors.secondaryColor,
+                              foregroundColor: AppColors.primaryColor,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 10,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                            child: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text("Completed Trip", maxLines: 1),
                             ),
                           ),
-                          child: const Text("Completed Trip"),
                         ),
-                        const SizedBox(width: 12),
-                        TextButton(
-                          onPressed: isLoading
-                              ? null
-                              : () async {
-                                  var succeeded = false;
-                                  try {
-                                    setState(() {
-                                      isLoading = true;
-                                    });
-                                    await onClose();
-                                    succeeded = true;
-                                  } catch (e) {
-                                    debugPrint('Error during onClose: $e');
-                                  } finally {
-                                    if (context.mounted) {
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextButton(
+                            onPressed: isLoading
+                                ? null
+                                : () async {
+                                    var succeeded = false;
+                                    try {
                                       setState(() {
-                                        isLoading = false;
+                                        isLoading = true;
                                       });
+                                      await onClose();
+                                      succeeded = true;
+                                    } catch (e) {
+                                      debugPrint('Error during onClose: $e');
+                                    } finally {
+                                      if (context.mounted) {
+                                        setState(() {
+                                          isLoading = false;
+                                        });
+                                      }
                                     }
-                                  }
 
-                                  if (succeeded && context.mounted) {
-                                    Navigator.pop(context);
-                                  }
-                                },
-                          style: TextButton.styleFrom(
-                            backgroundColor: AppColors.secondaryColor,
-                            foregroundColor: AppColors.primaryColor,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
+                                    if (succeeded && context.mounted) {
+                                      Navigator.pop(context);
+                                    }
+                                  },
+                            style: TextButton.styleFrom(
+                              backgroundColor: AppColors.secondaryColor,
+                              foregroundColor: AppColors.primaryColor,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 10,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                            child: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text("Cancel Trip", maxLines: 1),
                             ),
                           ),
-                          child: const Text("Cancel Trip"),
                         ),
                       ],
                     ),
