@@ -458,8 +458,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
           Expanded(
             child: TextButton(
-              onPressed: () {
-                ref.read(userProvider.notifier).deleteUser();
+              onPressed: () async {
+                await ref.read(tripProvider.notifier).deleteTrips();
+                await ref.read(userProvider.notifier).deleteUser();
+                if (!mounted) return;
                 context.goNamed('onboarding');
               },
               child: const Text(
