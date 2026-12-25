@@ -246,6 +246,7 @@ void main() {
 
       expect(fakeUserNotifier.deleteUserCalled, isTrue);
       expect(fakeTripsNotifier.state, isEmpty);
+      expect(fakeTripsNotifier.deleteTripsCalled, isTrue);
       expect(find.text('Onboarding Screen'), findsOneWidget);
     });
   });
