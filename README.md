@@ -11,11 +11,6 @@
 
 <!-- Organization Name -->
 <div align="center">
-
-<!-- [![Static Badge](https://img.shields.io/badge/aossie.org/TODO-228B22?style=for-the-badge&labelColor=FFC517)](https://TODO.aossie.org/) -->
-
-<!-- Correct deployed url to be added -->
-
 </div>
 
 <!-- Organization/Project Social Handles -->
@@ -47,37 +42,40 @@ CarbonTracker is a Flutter-based mobile application that helps users track their
 and understand its environmental impact.
 
 The app follows a local-first and privacy-focused approach, keeping user, fitness, location, and
-trip data on the user's device whenever possible.
+trip data on the user's device whenever possible. When location-based trip features are used,
+coordinates and address queries are sent to OpenStreetMap / Nominatim for geocoding and route
+rendering (see [PRIVACY.md](./PRIVACY.md)).
 
 ## Features
 
-Track fitness and activity data
-Track trips and transportation modes
-Calculate carbon emissions and carbon savings
-View fitness and environmental insights
-Location-based trip tracking
-Wear OS support
-Export trip data as JSON
-Automatic cleanup of older trip history
+- Track fitness and activity data (via Health Connect, HealthKit, and Wear OS companion sync)
+- Plan trips and select active transportation modes (`walk`, `run`, `bike`)
+- Estimate carbon savings compared to car, bus, or electric car baseline trips
+- View daily and weekly carbon savings insights
+- Location search, reverse geocoding, and route visualization
+- Wear OS companion bridge (`MethodChannel`)
+- Export trip data as JSON
+- Automatic monthly reset of stored trip history
 
 ## 💻 Tech Stack
 
-### Frontend
+### Mobile App
 
-- Flutter / Dart
-- SQLite (sqflite)
-- Riverpod
-- Health Connect / HealthKit
-- Geolocation services
-- Wear OS
+- **Framework & Language:** Flutter (`3.44.0`) / Dart (`^3.10.7`)
+- **State Management:** Riverpod (`flutter_riverpod`)
+- **Navigation:** `go_router`
+- **Local Storage:** SQLite (`sqflite`)
+- **Health & Wearable:** `health` (Health Connect / HealthKit), Wear OS `MethodChannel` (`WatchService`)
+- **Location, Maps & Geocoding:** `geolocator`, `flutter_osm_plugin`, `nominatim_flutter`
+- **Charts & Export:** `fl_chart`, `share_plus`, `path_provider`
 
 ## ✅ Project Checklist
 
-- [x] **The mobile app** (if applicable):
-    - [x] has an _About_ page containing the Aossie's logo and pointing to the social media accounts
+- [ ] **The mobile app** (if applicable):
+    - [ ] has an _About_ page containing the Aossie's logo and pointing to the social media accounts
       of the Aossie.
     - [x] is available for download as a release in this repo.
-    - [x] is available in the relevant app stores.
+    - [ ] is available in the relevant app stores.
 
 ## 🔗 Repository Links
 
@@ -89,68 +87,83 @@ Automatic cleanup of older trip history
 ```mermaid
 flowchart TD
     A[Flutter UI] --> B[Riverpod State Management]
-    B --> C[Device Integrations]
+    B --> C[Device & External Integrations]
     B --> D[Local SQLite Database]
 
     C --> C1[Health Connect / HealthKit]
-    C --> C2[Geolocation]
+    C --> C2[Geolocator]
+    C --> C3[Nominatim & OSM Maps]
+    C --> C4[Wear OS Companion Bridge]
 
-    D --> E[Carbon Calculation Engine]
-    E --> A
+    A --> E[CarbonCalculator]
+    E --> D
+    D --> F[SummaryNotifier]
+    F --> A
 
-    D --> F[JSON Export]
+    D --> G[JSON Export via share_plus]
 ```
+
+## 🌱 Carbon Calculation Methodology
+
+Carbon savings are estimated in `CarbonCalculator.emissionSaved` (`lib/features/carbon/helpers/carbon_calculator.dart`):
+
+- **Distance Input:** Straight-line distance in kilometers between the selected start and destination coordinates (`Geolocator.distanceBetween(...) / 1000`).
+- **Formula:** `carbonSaved (g) = distanceKm × emissionFactor`, stored in SQLite in grams and divided by `1000` for display in `kg CO₂`.
+- **Baseline Emission Factors (g CO₂/km):**
+  - **Car:** `250` g CO₂/km
+  - **Bus:** `90` g CO₂/km
+  - **Electric Car:** `60` g CO₂/km *(approximate value based on ICCT 2025 EU life-cycle emissions estimate; actual EV emissions vary with electricity mix and vehicle efficiency)*
+- **Assumptions:** Active modes (`walk`, `run`, `bike`) are treated as `0` g CO₂/km. Values represent estimated avoided emissions relative to the user's selected `ComparisonTransportMode`, not directly measured emissions.
 
 ## 🔄 User Flow
 
 ```mermaid
 flowchart TD
     A[Open App] --> B{First time?}
-    B -->|Yes| C[Onboarding: Name, Weight, Transport Preferences]
-    B -->|No| D[Dashboard]
+    B -->|Yes| C[Onboarding: Name, Weight, Transport, Tracking Mode & Privacy Policy]
+    B -->|No| D[Main Screen - Fitness Tab]
     C --> D
 
-    D --> M[Map Screen]
-    M --> E[Start Trip Tracking]
-    E --> F[App Records Location and Distance]
-    F --> G[Trip Ends]
-    G --> H[Carbon Savings Calculated]
-    H --> D
+    D --> M[Map Tab]
+    M --> E[Search Start & Destination via Nominatim]
+    E --> F[Select Mode & View Estimated Savings]
+    F --> G[Continue to Route: Save Trip & Render OSM Route]
+    G --> H[Tap Trip Banner to Complete or Cancel]
 
-    D --> J[Fitness Screen: View Fitness Metrics]
+    D --> J[Fitness Tab: Health Metrics & Watch Activities]
 
-    D --> P[Profile Screen]
+    D --> P[Profile Tab]
     P --> K[Export Trip History as JSON]
-    P --> L[Clear Stored Data]
+    P --> L[Clear Stored Trips: Deletes Trips Only]
+    P --> O[Sign Out: Resets DB - Profile, Trips, Activity Data]
+
+    D --> N[Carbon Tab: Daily & Weekly Savings]
 ```
 
 ### Key User Journeys
 
 1. **Onboarding**
     - User opens the app for the first time
-    - Enters name, weight, and preferred transport modes
-    - Lands on the main dashboard
+    - Enters name, weight, preferred transport modes, tracking mode, and accepts the Privacy Policy (with Android health/watch setup prompts)
+    - Lands on the main screen (Fitness tab)
 
 2. **Logging a Trip**
-    - User navigates to the Map screen
-    - Starts trip tracking
-    - App records location and distance
-    - User ends the trip
-    - App calculates carbon savings
-    - Results appear back on the carbon screen
+    - User navigates to the Map tab
+    - Searches start and destination locations (via Nominatim) and selects an active transport mode (`walk`, `run`, or `bike`)
+    - Views estimated carbon savings and travel time, then taps **Continue to route** to save the trip to SQLite and render the static OSM route
+    - Taps the trip banner to mark the trip completed or cancel/delete it
 
 3. **Reviewing Fitness Metrics**
-    - User navigates to the Fitness screen
-    - Views fitness data such as steps, distance, blood pressure and activity insights
+    - User navigates to the Fitness tab
+    - Views daily health metrics (steps, calories burned, distance covered, floors climbed, heart rate, blood pressure) and synced Wear OS activities
 
 4. **Managing Data**
-    - User navigates to the Profile screen
-    - Can export trip history as JSON or clear stored data at any time
+    - User navigates to the Profile tab
+    - Can export trip history as JSON, clear stored trips, or sign out (which resets the local database, deleting the user profile, stored trips, and activity data)
 
 5. **View Carbon Metrics**
-    - Reviewing Carbon Insights
-    - User navigates to the Carbon screen
-    - Views daily and weekly carbon savings
+    - User navigates to the Carbon tab
+    - Views daily and weekly carbon savings (`kg CO₂`)
 
 ## 🍀 Getting Started
 
@@ -158,9 +171,9 @@ flowchart TD
 
 Before setting up CarbonTracker, make sure you have the following installed:
 
-- Flutter
-- Dart (included with Flutter)
-- Android Studio or another Flutter-supported development environment
+- Flutter (`3.44.0` per `pubspec.yaml` and CI)
+- Dart SDK (`^3.10.7`, included with Flutter)
+- Android Studio / Android SDK (`minSdk 26`, `compileSdk 37`, Java 17+) or Xcode (for iOS)
 - An Android/iOS emulator or a physical device
 
 You can verify your Flutter installation by running:
@@ -186,7 +199,20 @@ cd CarbonTracker
 flutter pub get
 ```
 
-#### 3. Run the App
+#### 3. Configure Android Signing (Required for Android)
+
+Android builds currently require `android/key.properties` and a signing keystore configured for `android/app/build.gradle.kts`. Because `signingConfigs.create("release")` is evaluated during Gradle project configuration, even `flutter run` and debug builds (`flutter build apk --debug`) will fail before the app starts if `android/key.properties` is absent.
+
+Create `android/key.properties` following the [Flutter Android signing guide](https://docs.flutter.dev/deployment/android#sign-the-app) with:
+
+```properties
+storePassword=<password>
+keyPassword=<password>
+keyAlias=<alias>
+storeFile=<path-to-keystore.jks>
+```
+
+#### 4. Run the App
 
 First, check that Flutter can detect your available devices:
 
@@ -202,7 +228,7 @@ flutter run
 
 You can run the project directly from Android Studio or another IDE with Flutter support.
 
-#### 4. Build the App
+#### 5. Build the App
 
 To create a release build, run the command for your target platform:
 
@@ -285,12 +311,16 @@ Thank you for considering contributing to this project! Contributions are highly
 welcomed. To ensure smooth collaboration, please refer to
 our [Contribution Guidelines](./CONTRIBUTING.md).
 
+> [!IMPORTANT]
+> **Discord communication is mandatory** for all project discussions and PR updates (join via the [Discord server](https://discord.gg/hjUhu33uAn)). Please also run `flutter analyze` and `dart format .`, follow Conventional Commits, and disclose any AI assistance in your PR description as described in [CONTRIBUTING.md](./CONTRIBUTING.md).
+
 🐛 Found a bug? Please [open an issue](https://github.com/AOSSIE-Org/CarbonTracker/issues/new) with
 steps to reproduce, expected vs. actual behavior, and your device/OS.
 
 ## ✨ Maintainers
 
-- [Aneesa Fatima](https://github.com/aneesafatima)
+- **Maintainer:** [Aneesa Fatima](https://github.com/aneesafatima)
+- **Mentors:** [Bhavik Mangla](https://github.com/bhavik-mangla), [Bruno](https://github.com/Zahnentferner), [Madhav](https://github.com/M4dhav) (see [MAINTAINERS.MD](./MAINTAINERS.MD))
 
 ## 📍 License
 
