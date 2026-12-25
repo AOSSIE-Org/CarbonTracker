@@ -142,7 +142,8 @@ flowchart TD
 
     D --> P[Profile Tab]
     P --> K[Export Trip History as JSON]
-    P --> L[Clear Stored Trips / Sign Out - Reset DB]
+    P --> L[Clear Stored Trips: Deletes Trips Only]
+    P --> O[Sign Out: Resets DB - Profile, Trips, Activity Data]
 
     D --> N[Carbon Tab: Daily & Weekly Savings]
 ```
@@ -206,7 +207,20 @@ cd CarbonTracker
 flutter pub get
 ```
 
-#### 3. Run the App
+#### 3. Configure Android Signing (Required for Android)
+
+Android builds currently require `android/key.properties` and a signing keystore configured for `android/app/build.gradle.kts`. Because `signingConfigs.create("release")` is evaluated during Gradle project configuration, even `flutter run` and debug builds (`flutter build apk --debug`) will fail before the app starts if `android/key.properties` is absent.
+
+Create `android/key.properties` following the [Flutter Android signing guide](https://docs.flutter.dev/deployment/android#sign-the-app) with:
+
+```properties
+storePassword=<password>
+keyPassword=<password>
+keyAlias=<alias>
+storeFile=<path-to-keystore.jks>
+```
+
+#### 4. Run the App
 
 First, check that Flutter can detect your available devices:
 
@@ -222,10 +236,7 @@ flutter run
 
 You can run the project directly from Android Studio or another IDE with Flutter support.
 
-#### 4. Build the App
-
-> [!NOTE]
-> Android builds currently require `android/key.properties` (`keyAlias`, `keyPassword`, `storeFile`, and `storePassword`) and a signing keystore configured for `android/app/build.gradle.kts`. Because `signingConfigs.create("release")` is evaluated during Gradle project configuration, even debug builds (`flutter build apk --debug`) will fail if `android/key.properties` is absent.
+#### 5. Build the App
 
 To create a release build, run the command for your target platform:
 
