@@ -16,7 +16,7 @@ class SummaryNotifier extends Notifier<Summary?> {
     if (trips.isEmpty) {
       return null;
     }
-    return _calculateSummary(trips);
+    return calculateSummary(trips, DateTime.now());
   }
 
   void setSummary(Summary summary) {
@@ -27,14 +27,13 @@ class SummaryNotifier extends Notifier<Summary?> {
     return state;
   }
 
-  Summary _calculateSummary(List<Trip> trips) {
+  @visibleForTesting
+  Summary calculateSummary(List<Trip> trips, DateTime now) {
     // 1. Calculate weekly totals
 
     double totalCarbonSavedToday = 0.0;
     double totalCarbonSaved = 0.0;
     Map<String, WeeklyData> weeklyData = {};
-
-    DateTime now = DateTime.now();
 
     DateTime startOfWeek = DateTime(
       now.year,
@@ -77,3 +76,4 @@ class SummaryNotifier extends Notifier<Summary?> {
     return summary;
   }
 }
+
