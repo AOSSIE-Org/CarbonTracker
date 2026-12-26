@@ -41,7 +41,11 @@ class SummaryNotifier extends Notifier<Summary?> {
       now.month,
       now.day - now.weekday + 1,
     ); // Monday
-    DateTime startOfNextWeek = startOfWeek.add(Duration(days: 7));
+    DateTime startOfNextWeek = DateTime(
+      now.year,
+      now.month,
+      now.day - now.weekday + 8,
+    );
 
     for (Trip trip in trips) {
       if (trip.date.isBefore(startOfWeek) ||
