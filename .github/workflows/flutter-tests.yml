@@ -32,6 +32,11 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      - name: Test daylight-saving week boundaries
+        env:
+          TZ: America/New_York
+        run: flutter test --dart-define=VERIFY_DST=true test/features/carbon/providers/summary_provider_test.dart
+
   required-check:
     name: Required Flutter Tests
     if: always()
