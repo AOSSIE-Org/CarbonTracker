@@ -8,7 +8,7 @@ import 'package:health/health.dart';
 abstract class IHealthService {
   Future<void> initialize();
 
-  Future<bool> hasGrantedPermissions();
+  Future<bool?> hasGrantedPermissions();
 
   Future<bool> requestPermissions();
 
@@ -25,8 +25,6 @@ class HealthService implements IHealthService {
 
   static final _types = [
     HealthDataType.STEPS,
-    HealthDataType.BLOOD_PRESSURE_DIASTOLIC,
-    HealthDataType.BLOOD_PRESSURE_SYSTOLIC,
     HealthDataType.HEART_RATE,
     HealthDataType.FLIGHTS_CLIMBED,
     Platform.isIOS
@@ -73,9 +71,9 @@ class HealthService implements IHealthService {
   }
 
   @override
-  Future<bool> hasGrantedPermissions() async {
+  Future<bool?> hasGrantedPermissions() async {
     try {
-      return (await _health.hasPermissions(_types)) ?? false;
+      return await _health.hasPermissions(_types);
     } catch (e) {
       debugPrint('Failed to check permissions : $e');
       return false;
@@ -87,9 +85,9 @@ class HealthService implements IHealthService {
   Future<bool> requestPermissions() async {
     try {
       await _instance.initialize();
-      bool isAuthorized = await hasGrantedPermissions();
+      final isAuthorized = await hasGrantedPermissions();
 
-      if (isAuthorized) {
+      if (isAuthorized == true) {
         return true;
       }
 
