@@ -459,8 +459,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           Expanded(
             child: TextButton(
               onPressed: () {
-                ref.read(userProvider.notifier).deleteUser();
-                context.goNamed('onboarding');
+                _confirmSignOut();
               },
               child: const Text(
                 'SIGN OUT',
@@ -476,6 +475,49 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ),
     );
   }
+   
+Future<void> _confirmSignOut() async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Delete profile and local data?'),
+      content: const Text(
+        'This will permanently delete your profile, saved trips, '
+        'and locally stored watch activities.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+
+  if (confirmed != true || !mounted) return;
+
+  try {
+    await ref.read(userProvider.notifier).deleteUser();
+
+    if (!mounted) return;
+
+    context.goNamed('onboarding');
+  } catch (error) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Could not delete local data. Please try again.',
+        ),
+      ),
+    );
+  }
+}
 
   Widget _buildComparisonModeCard(ComparisonTransportMode mode) {
     return Container(
