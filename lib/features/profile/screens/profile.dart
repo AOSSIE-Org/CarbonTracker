@@ -3,6 +3,7 @@ import 'package:carbon_tracker/core/data/tracking_options.dart';
 import 'package:carbon_tracker/core/data/transport_preferences.dart';
 import 'package:carbon_tracker/core/enums/comparison_modes.dart';
 import 'package:carbon_tracker/core/providers/trips_provider.dart';
+import 'package:carbon_tracker/core/widgets/app_snackbar.dart';
 import 'package:carbon_tracker/core/widgets/modal.dart';
 import 'package:carbon_tracker/database/models/user.dart';
 import 'package:carbon_tracker/core/providers/user_provider.dart';
@@ -27,6 +28,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final TextEditingController _weightController = TextEditingController();
   final TextEditingController _sustainabilityController =
       TextEditingController();
+  final FocusNode _weightFocusNode = FocusNode();
+  final FocusNode _sustainabilityFocusNode = FocusNode();
   bool _controllerInitialized = false;
   bool _myDataExpanded = false;
 
@@ -34,20 +37,35 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Future<void> saveData() async {
     final user = ref.read(userProvider);
-    if (user != null) {
-      final weight = double.tryParse(_weightController.text) ?? user.weight;
-      try {
-        await ref
-            .read(userProvider.notifier)
-            .updateUser(
-              user.copyWith(
-                weight: weight < 1 || weight > 500 ? user.weight : weight,
-                sustainabilityThoughts: _sustainabilityController.text,
-              ),
-            );
-      } catch (e) {
-        debugPrint('Error saving user data: $e');
-      }
+    if (user == null) return;
+
+    final parsedWeight = double.tryParse(_weightController.text.trim());
+    if (parsedWeight == null || parsedWeight < 1 || parsedWeight > 500) {
+      showAppSnackBar(
+        context,
+        message: 'Please enter a valid weight between 1 and 500 kg.',
+      );
+      return;
+    }
+
+    try {
+      await ref
+          .read(userProvider.notifier)
+          .updateUser(
+            user.copyWith(
+              weight: parsedWeight,
+              sustainabilityThoughts: _sustainabilityController.text,
+            ),
+          );
+      if (!mounted) return;
+      showAppSnackBar(context, message: 'Changes saved successfully.');
+    } catch (e) {
+      debugPrint('Error saving user data: $e');
+      if (!mounted) return;
+      showAppSnackBar(
+        context,
+        message: 'Failed to save changes. Please try again.',
+      );
     }
   }
 
@@ -102,6 +120,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   void dispose() {
     _weightController.dispose();
     _sustainabilityController.dispose();
+    _weightFocusNode.dispose();
+    _sustainabilityFocusNode.dispose();
     super.dispose();
   }
 
@@ -297,6 +317,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           width: 40,
           child: TextField(
             controller: controller,
+            focusNode: _weightFocusNode,
             keyboardType: TextInputType.number,
             style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
             decoration: InputDecoration(
@@ -307,7 +328,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
         ),
         const SizedBox(width: 12),
-        GestureDetector(child: const Icon(Icons.edit_outlined, size: 18)),
+        GestureDetector(
+          onTap: () => _weightFocusNode.requestFocus(),
+          child: const Icon(Icons.edit_outlined, size: 18),
+        ),
       ],
     );
   }
@@ -325,7 +349,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               iconColor: AppColors.greyIcon,
               bgColor: AppColors.greyIconBg,
             ),
-            GestureDetector(child: const Icon(Icons.edit_outlined, size: 18)),
+            GestureDetector(
+              onTap: () => _sustainabilityFocusNode.requestFocus(),
+              child: const Icon(Icons.edit_outlined, size: 18),
+            ),
           ],
         ),
         const SizedBox(height: 20),
@@ -341,6 +368,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
           child: TextField(
             controller: controller,
+            focusNode: _sustainabilityFocusNode,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 13, height: 1.4),
             decoration: const InputDecoration(
