@@ -165,23 +165,27 @@ class _FitnessMetricsScreenState extends ConsumerState<FitnessMetricsScreen> {
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              date,
-              style: TextStyle(fontSize: 13, color: AppColors.subtitleText),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Hello, ${user.name}',
-              style: TextStyle(
-                fontSize: 30,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.5,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                date,
+                style: TextStyle(fontSize: 13, color: AppColors.subtitleText),
               ),
-            ),
-          ],
+              const SizedBox(height: 4),
+              Text(
+                'Hello, ${user.name}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                ),
+              ),
+            ],
+          ),
         ),
 
         if (!_isRefreshing)
