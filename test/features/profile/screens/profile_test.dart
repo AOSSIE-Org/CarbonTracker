@@ -13,10 +13,13 @@ import 'package:go_router/go_router.dart';
 // Fake TripsNotifier
 
 class FakeTripsNotifier extends TripsNotifier {
+  FakeTripsNotifier([List<Trip>? trips]) : _trips = trips ?? const [];
+
+  final List<Trip> _trips;
   bool deleteTripsCalled = false;
 
   @override
-  List<Trip> build() => [];
+  List<Trip> build() => _trips;
 
   @override
   Future<void> deleteTrips() async {
@@ -214,7 +217,15 @@ void main() {
       tester,
     ) async {
       final fakeUserNotifier = FakeUserNotifier(fakeUser);
-      final fakeTripsNotifier = FakeTripsNotifier();
+      final fakeTripsNotifier = FakeTripsNotifier([
+        Trip(
+          id: 1,
+          date: DateTime(2026, 12, 25),
+          distance: 4.2,
+          transportMode: 'walk',
+          carbonSaved: 1050,
+        ),
+      ]);
 
       await tester.pumpWidget(
         buildTestable(
@@ -234,6 +245,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(fakeUserNotifier.deleteUserCalled, isTrue);
+      expect(fakeTripsNotifier.state, isEmpty);
+      expect(fakeTripsNotifier.deleteTripsCalled, isTrue);
       expect(find.text('Onboarding Screen'), findsOneWidget);
     });
   });
