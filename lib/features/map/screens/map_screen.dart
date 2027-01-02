@@ -399,7 +399,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       debugPrint("Error starting trip: $e");
       if (!mounted) return;
       setState(() {
-        _errMessage = "Error starting trip: $e";
+        _errMessage = 'Could not start the trip. Please try again.';
       });
     } finally {
       if (mounted) {
@@ -424,7 +424,22 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
     return Scaffold(
       body: _errMessage.isNotEmpty
-          ? Center(child: Text(_errMessage))
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(_errMessage, textAlign: TextAlign.center),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () => setState(() => _errMessage = ''),
+                    child: const Text('Back to map'),
+                  ),
+                ],
+              ),
+            )
           : AnimatedSize(
               duration: const Duration(milliseconds: 300),
               child: GestureDetector(
@@ -559,6 +574,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                             children: [
                               LocationCard(
                                 currentLocation: _startLocation,
+                                destinationLocation: _destinationLocation,
                                 currentLocations: _startLocationSuggestions,
                                 destinationLocations:
                                     _destinationLocationSuggestions,

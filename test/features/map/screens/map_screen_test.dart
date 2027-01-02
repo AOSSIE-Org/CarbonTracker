@@ -145,6 +145,16 @@ class _FakeTripRepository extends TripRepository {
   }
 }
 
+class _ThrowingTripRepository extends TripRepository {
+  @override
+  Future<int> startTrip(Trip trip) async {
+    throw Exception('database is locked');
+  }
+
+  @override
+  Future<void> cancelTrip(int id) async {}
+}
+
 Widget fakeMapUiBuilder({
   required double currentLat,
   required double currentLon,
@@ -426,6 +436,58 @@ void main() {
     });
   });
 
+  // A save can fail (database locked, disk full). The map used to replace
+  // itself with the raw exception and had no way back.
+  group('MapScreen failed trip save', () {
+    testWidgets('shows a plain message and a way back to the map', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildTestable(
+          mapService: _FakeMapService(),
+          tripRepository: _ThrowingTripRepository(),
+          overrides: [
+            userProvider.overrideWith(() => _TestUserNotifier(fakeUser)),
+            tripProvider.overrideWith(() => _TestTripsNotifier()),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final textFields = find.byType(TextField);
+      await tester.enterText(textFields.at(0), 'Kolkata');
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kolkata').last);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(textFields.at(1), 'Howrah');
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Howrah').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('walk'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue to route'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Could not start the trip. Please try again.'),
+          findsOneWidget);
+      expect(find.textContaining('Exception'), findsNothing);
+      expect(find.text('Back to map'), findsOneWidget);
+
+      await tester.tap(find.text('Back to map'));
+      await tester.pumpAndSettle();
+
+      final fields = tester
+          .widgetList<TextField>(find.byType(TextField))
+          .toList();
+      expect(fields, hasLength(2));
+      expect(fields[0].controller!.text, 'Kolkata');
+      expect(fields[1].controller!.text, 'Howrah');
+    });
+  });
   // Trip cancellation
 
   group('MapScreen trip cancellation', () {

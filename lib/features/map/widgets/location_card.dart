@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 class LocationCard extends StatefulWidget {
   final SearchResult? currentLocation;
+  final SearchResult? destinationLocation;
   final ValueChanged<SearchResult> onCurrentSelection;
   final ValueChanged<SearchResult> onDestinationSelection;
   final List<SearchResult?> currentLocations;
@@ -19,6 +20,7 @@ class LocationCard extends StatefulWidget {
   const LocationCard({
     super.key,
     this.currentLocation,
+    this.destinationLocation,
     required this.currentLocations,
     required this.destinationLocations,
     required this.onDestinationSelection,
@@ -44,7 +46,9 @@ class _LocationCardState extends State<LocationCard> {
     currentController = TextEditingController(
       text: widget.currentLocation?.locationString ?? '',
     );
-    destinationController = TextEditingController();
+    destinationController = TextEditingController(
+      text: widget.destinationLocation?.locationString ?? '',
+    );
   }
 
   @override
@@ -55,6 +59,14 @@ class _LocationCardState extends State<LocationCard> {
         newText != oldWidget.currentLocation?.locationString &&
         currentController.text != newText) {
       currentController.text = newText;
+    }
+    // Only ever written when a place is picked: typing clears the selection
+    // first, and clearing the field then would eat what is being typed.
+    final newDestination = widget.destinationLocation?.locationString;
+    if (newDestination != null &&
+        newDestination != oldWidget.destinationLocation?.locationString &&
+        destinationController.text != newDestination) {
+      destinationController.text = newDestination;
     }
   }
 
